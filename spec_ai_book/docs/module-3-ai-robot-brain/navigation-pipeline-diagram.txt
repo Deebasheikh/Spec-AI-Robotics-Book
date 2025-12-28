@@ -1,0 +1,44 @@
+# Navigation Pipeline Diagram Description
+
+## AI-Robot Brain Pipeline Flow
+
+```
+Isaac Sim (Simulation)
+        ↓
+Photorealistic Rendering & Physics
+        ↓
+Synthetic Data Generation
+        ↓
+Isaac ROS (Perception)
+        ↓
+VSLAM & Sensor Processing
+        ↓
+Environment Mapping & Localization
+        ↓
+Nav2 (Navigation)
+        ↓
+Path Planning & Execution
+        ↓
+Humanoid Robot Movement
+```
+
+## Detailed Pipeline Components
+
+### Stage 1: Isaac Sim
+- USD Scene Loading
+- Physics Simulation
+- Sensor Simulation
+- Synthetic Data Generation
+
+### Stage 2: Isaac ROS
+- Image Processing
+- Feature Detection
+- Pose Estimation
+- Mapping
+
+### Stage 3: Nav2 Integration
+- Costmap Generation
+- Path Planning
+- Trajectory Execution
+- Humanoid Kinematics
+```

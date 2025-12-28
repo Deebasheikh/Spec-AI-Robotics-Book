@@ -1,0 +1,129 @@
+openapi: 3.0.0
+info:
+  title: Digital Twin Simulation API
+  description: API for controlling and monitoring the Gazebo-Unity digital twin simulation
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+    description: Local simulation server
+
+paths:
+  /simulation/worlds:
+    get:
+      summary: List available simulation worlds
+      responses:
+        '200':
+          description: List of available worlds
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                      description: Name of the world
+                    description:
+                      type: string
+                      description: Description of the world
+                    physicsProperties:
+                      type: object
+                      description: Physics properties of the world
+
+  /simulation/robots:
+    get:
+      summary: List available robot models
+      responses:
+        '200':
+          description: List of available robot models
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                      description: Name of the robot
+                    urdfPath:
+                      type: string
+                      description: Path to the URDF file
+                    sensors:
+                      type: array
+                      items:
+                        type: string
+                      description: List of sensors on the robot
+
+  /simulation/start:
+    post:
+      summary: Start a new simulation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                worldName:
+                  type: string
+                  description: Name of the world to load
+                robotName:
+                  type: string
+                  description: Name of the robot to spawn
+                simulationSpeed:
+                  type: number
+                  description: Speed factor for the simulation (1.0 = real-time)
+      responses:
+        '200':
+          description: Simulation started successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  simulationId:
+                    type: string
+                    description: Unique ID for the simulation instance
+                  status:
+                    type: string
+                    description: Current status of the simulation
+
+  /simulation/stop/{simulationId}:
+    post:
+      summary: Stop a running simulation
+      parameters:
+        - name: simulationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Simulation stopped successfully
+
+  /sensors/data/{sensorType}:
+    get:
+      summary: Get current sensor data
+      parameters:
+        - name: sensorType
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [lidar, camera, depth_camera, imu]
+      responses:
+        '200':
+          description: Current sensor data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  timestamp:
+                    type: number
+                    description: Time when data was captured
+                  data:
+                    type: object
+                    description: Sensor-specific data format

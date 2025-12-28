@@ -1,0 +1,462 @@
+---
+sidebar_position: 2
+title: "Chapter 2: Sensors in Simulation"
+description: "Learn how to simulate various sensors (LiDAR, depth cameras, IMU) in Gazebo for humanoid robot perception."
+---
+
+# Chapter 2: Sensors in Simulation
+
+## Learning Objectives
+
+By the end of this chapter, you will be able to:
+- Understand the role of sensors in robot perception
+- Configure and implement LiDAR sensors in Gazebo
+- Set up depth camera sensors for 3D vision
+- Simulate IMU sensors for orientation and acceleration
+- Integrate sensors with your humanoid robot model
+- Understand sensor data flow and processing
+
+## Introduction to Sensor Simulation
+
+Sensors are crucial for robots to perceive and interact with their environment. In simulation, we can test sensor data processing algorithms without the cost and risk of real hardware. Gazebo provides realistic sensor simulation that closely matches real-world sensor behavior.
+
+### Why Simulate Sensors?
+
+- **Cost-effective**: No need for expensive hardware
+- **Safe testing**: Test algorithms without risk of damaging sensors
+- **Controlled environment**: Create specific scenarios for testing
+- **Deterministic results**: Repeat experiments with identical conditions
+- **Rapid iteration**: Quickly modify sensor parameters and configurations
+
+## LiDAR Sensor Simulation
+
+LiDAR (Light Detection and Ranging) sensors provide 2D or 3D distance measurements by emitting laser pulses and measuring the time it takes for them to return.
+
+### Understanding LiDAR Parameters
+
+The key parameters for LiDAR simulation include:
+- **Scan range**: Maximum distance the sensor can detect (typically 10-30m)
+- **Resolution**: Angular resolution of the sensor (how fine-grained the measurements are)
+- **Field of view**: Angular extent of the sensor's detection area
+- **Update rate**: How frequently the sensor publishes data (typically 10-30 Hz)
+
+### LiDAR Xacro Configuration
+
+Here's our LiDAR sensor configuration using Xacro macros:
+
+```xml
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="lidar_sensor" params="name parent *origin ros_topic scan_range scan_resolution update_rate">
+    <joint name="${name}_joint" type="fixed">
+      <xacro:insert_block name="origin"/>
+      <parent link="${parent}"/>
+      <child link="${name}_link"/>
+    </joint>
+
+    <link name="${name}_link">
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <cylinder radius="0.05" length="0.08"/>
+        </geometry>
+      </collision>
+
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <cylinder radius="0.05" length="0.08"/>
+        </geometry>
+        <material name="black">
+          <color rgba="0 0 0 1"/>
+        </material>
+      </visual>
+
+      <inertial>
+        <mass value="0.1"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/>
+      </inertial>
+    </link>
+
+    <gazebo reference="${name}_link">
+      <sensor type="ray" name="${name}_sensor">
+        <pose>0 0 0 0 0 0</pose>
+        <visualize>false</visualize>
+        <update_rate>${update_rate}</update_rate>
+        <ray>
+          <scan>
+            <horizontal>
+              <samples>720</samples>
+              <resolution>1</resolution>
+              <min_angle>-3.14159</min_angle>
+              <max_angle>3.14159</max_angle>
+            </horizontal>
+          </scan>
+          <range>
+            <min>0.1</min>
+            <max>${scan_range}</max>
+            <resolution>0.01</resolution>
+          </range>
+        </ray>
+        <plugin name="scan" filename="libgazebo_ros_ray_sensor.so">
+          <ros>
+            <namespace>gazebo</namespace>
+            <remapping>~/out:=${ros_topic}</remapping>
+          </ros>
+          <output_type>sensor_msgs/LaserScan</output_type>
+        </plugin>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+</robot>
+```
+
+### Adding LiDAR to Your Robot
+
+To add a LiDAR sensor to your humanoid robot, include the macro in your URDF:
+
+```xml
+<xacro:lidar_sensor
+  name="lidar"
+  parent="head"
+  scan_range="10.0"
+  scan_resolution="1"
+  update_rate="10"
+  ros_topic="/lidar_scan">
+  <origin xyz="0.05 0 0.05" rpy="0 0 0"/>
+</xacro:lidar_sensor>
+```
+
+## Depth Camera Simulation
+
+Depth cameras provide both color images and depth information, making them valuable for 3D scene understanding and navigation.
+
+### Understanding Depth Camera Parameters
+
+Key parameters for depth cameras include:
+- **Resolution**: Image width and height in pixels
+- **Field of view**: Angular extent of the camera's view
+- **Update rate**: How frequently the camera publishes images
+- **Depth range**: Minimum and maximum distances for depth measurement
+
+### Depth Camera Xacro Configuration
+
+Here's our depth camera sensor configuration:
+
+```xml
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="depth_camera" params="name parent *origin ros_topic update_rate">
+    <joint name="${name}_joint" type="fixed">
+      <xacro:insert_block name="origin"/>
+      <parent link="${parent}"/>
+      <child link="${name}_link"/>
+    </joint>
+
+    <link name="${name}_link">
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <box size="0.05 0.1 0.03"/>
+        </geometry>
+      </collision>
+
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <box size="0.05 0.1 0.03"/>
+        </geometry>
+        <material name="black">
+          <color rgba="0 0 0 1"/>
+        </material>
+      </visual>
+
+      <inertial>
+        <mass value="0.05"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/>
+      </inertial>
+    </link>
+
+    <gazebo reference="${name}_link">
+      <sensor type="depth" name="${name}_sensor">
+        <update_rate>${update_rate}</update_rate>
+        <camera name="head">
+          <horizontal_fov>1.089</horizontal_fov>
+          <image>
+            <width>640</width>
+            <height>480</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.1</near>
+            <far>10.0</far>
+          </clip>
+        </camera>
+        <plugin name="camera_controller" filename="libgazebo_ros_openni_kinect.so">
+          <baseline>0.2</baseline>
+          <always_on>true</always_on>
+          <update_rate>${update_rate}</update_rate>
+          <camera_name>${name}</camera_name>
+          <image_topic_name>/image_raw</image_topic_name>
+          <depth_image_topic_name>/depth/image_raw</depth_image_topic_name>
+          <point_cloud_topic_name>/depth/points</point_cloud_topic_name>
+          <camera_info_topic_name>/camera_info</camera_info_topic_name>
+          <depth_image_camera_info_topic_name>/depth/camera_info</depth_image_camera_info_topic_name>
+          <point_cloud_cutoff>0.5</point_cloud_cutoff>
+          <point_cloud_cutoff_max>3.0</point_cloud_cutoff_max>
+          <frame_name>${name}_optical_frame</frame_name>
+          <baseline>0.1</baseline>
+          <distortion_k1>0.0</distortion_k1>
+          <distortion_k2>0.0</distortion_k2>
+          <distortion_k3>0.0</distortion_k3>
+          <distortion_t1>0.0</distortion_t1>
+          <distortion_t2>0.0</distortion_t2>
+          <Cx_prime>0</Cx_prime>
+          <Cx>0</Cx>
+          <Cy>0</Cy>
+          <focal_length>0</focal_length>
+          <hack_baseline>0</hack_baseline>
+          <depth_scale>1.0</depth_scale>
+          <output>sensor_msgs/Image</output>
+          <ros>
+            <namespace>gazebo</namespace>
+            <remapping>~/image_raw:=${ros_topic}/image_raw</remapping>
+            <remapping>~/depth/image_raw:=${ros_topic}/depth/image_raw</remapping>
+          </ros>
+        </plugin>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+</robot>
+```
+
+### Adding Depth Camera to Your Robot
+
+To add a depth camera to your humanoid robot:
+
+```xml
+<xacro:depth_camera
+  name="camera"
+  parent="head"
+  update_rate="30"
+  ros_topic="/camera">
+  <origin xyz="0.05 0 0" rpy="0 0 0"/>
+</xacro:depth_camera>
+```
+
+## IMU Sensor Simulation
+
+IMU (Inertial Measurement Unit) sensors provide information about orientation, angular velocity, and linear acceleration.
+
+### Understanding IMU Parameters
+
+Key parameters for IMUs include:
+- **Update rate**: How frequently the sensor publishes data
+- **Noise characteristics**: Realistic noise models for gyroscope and accelerometer
+- **Bias and drift**: Long-term sensor behavior modeling
+
+### IMU Xacro Configuration
+
+Here's our IMU sensor configuration:
+
+```xml
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="imu_sensor" params="name parent *origin ros_topic update_rate">
+    <joint name="${name}_joint" type="fixed">
+      <xacro:insert_block name="origin"/>
+      <parent link="${parent}"/>
+      <child link="${name}_link"/>
+    </joint>
+
+    <link name="${name}_link">
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <box size="0.02 0.02 0.02"/>
+        </geometry>
+      </collision>
+
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <box size="0.02 0.02 0.02"/>
+        </geometry>
+        <material name="red">
+          <color rgba="1 0 0 1"/>
+        </material>
+      </visual>
+
+      <inertial>
+        <mass value="0.01"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+      </inertial>
+    </link>
+
+    <gazebo reference="${name}_link">
+      <sensor name="${name}_sensor" type="imu">
+        <always_on>true</always_on>
+        <update_rate>${update_rate}</update_rate>
+        <visualize>false</visualize>
+        <imu>
+          <angular_velocity>
+            <x>
+              <noise type="gaussian">
+                <mean>0.0</mean>
+                <stddev>2e-4</stddev>
+              </noise>
+            </x>
+            <y>
+              <noise type="gaussian">
+                <mean>0.0</mean>
+                <stddev>2e-4</stddev>
+              </noise>
+            </y>
+            <z>
+              <noise type="gaussian">
+                <mean>0.0</mean>
+                <stddev>2e-4</stddev>
+              </noise>
+            </z>
+          </angular_velocity>
+          <linear_acceleration>
+            <x>
+              <noise type="gaussian">
+                <mean>0.0</mean>
+                <stddev>1.7e-2</stddev>
+              </noise>
+            </x>
+            <y>
+              <noise type="gaussian">
+                <mean>0.0</mean>
+                <stddev>1.7e-2</stddev>
+              </noise>
+            </y>
+            <z>
+              <noise type="gaussian">
+                <mean>0.0</mean>
+                <stddev>1.7e-2</stddev>
+              </noise>
+            </z>
+          </linear_acceleration>
+        </imu>
+        <plugin name="imu_plugin" filename="libgazebo_ros_imu.so">
+          <ros>
+            <namespace>gazebo</namespace>
+            <remapping>~/out:=${ros_topic}</remapping>
+          </ros>
+          <initial_orientation_as_reference>false</initial_orientation_as_reference>
+        </plugin>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+</robot>
+```
+
+### Adding IMU to Your Robot
+
+To add an IMU to your humanoid robot:
+
+```xml
+<xacro:imu_sensor
+  name="imu"
+  parent="torso"
+  update_rate="100"
+  ros_topic="/imu/data">
+  <origin xyz="0 0 0" rpy="0 0 0"/>
+</xacro:imu_sensor>
+```
+
+## Sensor Data Flow and Processing
+
+### Understanding Sensor Topics
+
+Each sensor publishes data to specific ROS topics:
+- **LiDAR**: `sensor_msgs/LaserScan` messages
+- **Depth Camera**: `sensor_msgs/Image` and `sensor_msgs/CameraInfo` messages
+- **IMU**: `sensor_msgs/Imu` messages
+
+### Processing Sensor Data
+
+Robot perception systems typically process sensor data through:
+1. **Preprocessing**: Noise reduction, calibration
+2. **Feature extraction**: Identifying landmarks, objects
+3. **State estimation**: Combining multiple sensor inputs
+4. **Decision making**: Using sensor data for navigation or control
+
+## Code Example: Sensor Integration with Robot
+
+Here's how to integrate all three sensors into your humanoid robot:
+
+```xml
+<?xml version="1.0" ?>
+<robot name="humanoid_with_sensors" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- Include sensor definitions -->
+  <xacro:include filename="lidar_sensor.urdf.xacro"/>
+  <xacro:include filename="depth_camera.urdf.xacro"/>
+  <xacro:include filename="imu_sensor.urdf.xacro"/>
+
+  <!-- Your existing robot definition -->
+  <link name="base_link">
+    <!-- ... -->
+  </link>
+
+  <!-- Add sensors -->
+  <xacro:lidar_sensor
+    name="lidar"
+    parent="head"
+    scan_range="10.0"
+    scan_resolution="1"
+    update_rate="10"
+    ros_topic="/scan">
+    <origin xyz="0.05 0 0.05" rpy="0 0 0"/>
+  </xacro:lidar_sensor>
+
+  <xacro:depth_camera
+    name="camera"
+    parent="head"
+    update_rate="30"
+    ros_topic="/camera">
+    <origin xyz="0.05 0 0" rpy="0 0 0"/>
+  </xacro:depth_camera>
+
+  <xacro:imu_sensor
+    name="imu"
+    parent="torso"
+    update_rate="100"
+    ros_topic="/imu/data">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </xacro:imu_sensor>
+</robot>
+```
+
+## Exercises
+
+1. **Add Multiple Sensors**: Add both a LiDAR and a depth camera to your robot model and observe how they appear in the simulation.
+
+2. **Adjust Sensor Parameters**: Modify the scan range of the LiDAR and observe how it affects the sensor's detection capabilities.
+
+3. **Sensor Positioning**: Change the position of the sensors on the robot (e.g., move the camera to the hand) and see how it affects perception.
+
+4. **Create a Sensor Processing Node**: Write a simple ROS node that subscribes to one of the sensor topics and logs the data.
+
+5. **Compare Sensor Data**: Run the simulation and compare the data from different sensors to understand their complementary nature.
+
+## Summary
+
+In this chapter, we've covered:
+- The importance of sensor simulation for robot perception
+- How to configure LiDAR sensors with realistic parameters
+- Setting up depth cameras for 3D vision applications
+- Implementing IMU sensors with noise models
+- Integrating multiple sensors into your robot model
+- Understanding sensor data flow and processing
+
+These sensor simulation capabilities enable comprehensive testing of perception algorithms before deployment on real robots.
+
+## Next Steps
+
+In the next chapter, we'll explore Unity digital twin visualization, learning how to create high-fidelity visual representations that mirror the Gazebo simulation.

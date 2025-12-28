@@ -1,0 +1,78 @@
+#usda 1.0
+
+def Xform "World"
+{
+    # Camera setup for RGB and depth data generation
+    def Camera "camera"
+    {
+        float focalLength = 24
+        float horizontalAperture = 20.955
+        float verticalAperture = 15.2908
+        float3 clippingRange = (0.1, 1000000)
+        double3 xformOp:translate = (0, -3, 1.5)
+        double3 xformOp:rotateXYZ = (0, 30, 0)
+    }
+
+    # Semantic segmentation setup
+    def Xform "SemanticSegmentation"
+    {
+        def Cube "cube"
+        {
+            double size = 1.0
+            double3 xformOp:translate = (0, 0, 0.5)
+            # Semantic label: "obstacle"
+        }
+
+        def Sphere "sphere"
+        {
+            double radius = 0.5
+            double3 xformOp:translate = (2, 0, 0.5)
+            # Semantic label: "target"
+        }
+
+        def Cylinder "cylinder"
+        {
+            double radius = 0.3
+            double height = 1.0
+            double3 xformOp:translate = (-2, 0, 0.5)
+            # Semantic label: "landmark"
+        }
+    }
+
+    # Environment for synthetic data
+    def Xform "Environment"
+    {
+        def DomeLight "DomeLight"
+        {
+            string texture:uri = "builtin://chr_hdr_00_4c.hdr"
+            float intensity = 1000
+            bool visible = 1
+        }
+
+        # Varying lighting conditions for synthetic data diversity
+        def DistantLight "DistantLight"
+        {
+            float intensity = 1000
+            float angle = 0.5
+            color3f color = (1, 1, 1)
+            bool visible = 1
+        }
+
+        def Xform "GroundPlane"
+        {
+            def Plane "plane"
+            {
+                double size = 10
+            }
+        }
+    }
+
+    # Ground truth pose information
+    def Xform "GroundTruth"
+    {
+        # Object poses for synthetic data generation
+        double3 cube_pose = (0, 0, 0.5)
+        double3 sphere_pose = (2, 0, 0.5)
+        double3 cylinder_pose = (-2, 0, 0.5)
+    }
+}

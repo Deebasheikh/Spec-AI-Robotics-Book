@@ -1,0 +1,32 @@
+# sensor-processing-pipeline.yaml
+sensor_pipeline:
+  input_topics:
+    - "/camera/rgb/image_rect_color"
+    - "/camera/rgb/camera_info"
+    - "/imu/data"
+    - "/laser_scan"
+
+  image_processing:
+    enable_rectification: true
+    enable_denoising: true
+    gpu_acceleration: true
+
+  feature_extraction:
+    detector: "orb"
+    max_features: 2000
+    extraction_rate: 10.0  # Hz
+
+  sensor_fusion:
+    enable_imu_integration: true
+    enable_lidar_integration: true
+    fusion_frequency: 50.0  # Hz
+
+  output_topics:
+    - "/visual_slam/features"
+    - "/visual_slam/odometry"
+    - "/sensor_fusion/pose"
+
+  gpu_settings:
+    use_tensorrt: true
+    tensorrt_precision: "fp16"
+    max_workspace_size_bytes: 536870912  # 512MB

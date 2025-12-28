@@ -1,0 +1,21 @@
+# vslam-config.yaml
+vslam:
+  enable_loop_closure: true
+  loop_closure_threshold: 0.8
+  min_loop_closure_matches: 20
+  max_map_size: 10000  # max landmarks in map
+
+  tracking:
+    min_tracked_features: 50
+    feature_replacement_threshold: 20
+    tracking_loss_threshold: 10  # frames without tracking
+
+  mapping:
+    min_observation_count: 3
+    max_observation_distance: 10.0  # meters
+    map_publish_rate: 1.0  # Hz
+
+optimization:
+  enable_bundle_adjustment: true
+  ba_frequency: 10  # every 10 frames
+  max_ba_iterations: 50

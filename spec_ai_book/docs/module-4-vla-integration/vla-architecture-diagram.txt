@@ -1,0 +1,8 @@
+VLA Architecture Diagram
+========================
+
+[Perception System] ----> [Language Processing] ----> [Planning System] ----> [Action Execution]
+      |                         |                          |                      |
+      v                         v                          v                      v
+Vision Input            Natural Language          Task Decomposition    ROS 2 Actions
+Cameras, Sensors        Understanding             Action Sequences      Robot Control

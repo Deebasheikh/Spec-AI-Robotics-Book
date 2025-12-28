@@ -1,0 +1,112 @@
+# Isaac ROS API Contracts
+
+## Perception Service
+
+### `/perception/vslam`
+**Method**: POST
+**Description**: Process visual SLAM algorithm with camera inputs
+**Request**:
+```json
+{
+  "camera_left": "base64_image_data",
+  "camera_right": "base64_image_data",
+  "timestamp": "ISO8601_datetime",
+  "camera_info": {
+    "K": [3x3 matrix],
+    "D": [distortion coefficients],
+    "R": [3x3 rectification matrix],
+    "P": [3x3 projection matrix]
+  }
+}
+```
+
+**Response**:
+```json
+{
+  "status": "success|error",
+  "pose": {
+    "position": {"x": float, "y": float, "z": float},
+    "orientation": {"x": float, "y": float, "z": float, "w": float}
+  },
+  "map": {
+    "points": [{"x": float, "y": float, "z": float, "intensity": float}],
+    "resolution": float
+  },
+  "processing_time_ms": float
+}
+```
+
+## Navigation Service
+
+### `/navigation/plan_path`
+**Method**: POST
+**Description**: Plan navigation path for humanoid robot
+**Request**:
+```json
+{
+  "start_pose": {
+    "position": {"x": float, "y": float, "z": float},
+    "orientation": {"x": float, "y": float, "z": float, "w": float}
+  },
+  "goal_pose": {
+    "position": {"x": float, "y": float, "z": float},
+    "orientation": {"x": float, "y": float, "z": float, "w": float}
+  },
+  "robot_config": {
+    "footprint_radius": float,
+    "max_velocity": float,
+    "humanoid_constraints": {
+      "step_height": float,
+      "step_length": float,
+      "balance_margin": float
+    }
+  }
+}
+```
+
+**Response**:
+```json
+{
+  "status": "success|error|infeasible",
+  "path": [
+    {
+      "position": {"x": float, "y": float, "z": float},
+      "orientation": {"x": float, "y": float, "z": float, "w": float},
+      "time_from_start": float
+    }
+  ],
+  "planning_time_ms": float
+}
+```
+
+## Simulation Service
+
+### `/simulation/render_frame`
+**Method**: POST
+**Description**: Request rendered frame from Isaac Sim
+**Request**:
+```json
+{
+  "camera_pose": {
+    "position": {"x": float, "y": float, "z": float},
+    "orientation": {"x": float, "y": float, "z": float, "w": float}
+  },
+  "camera_config": {
+    "width": int,
+    "height": int,
+    "fov": float
+  },
+  "scene_id": string
+}
+```
+
+**Response**:
+```json
+{
+  "status": "success|error",
+  "image": "base64_encoded_image",
+  "depth_map": "base64_encoded_depth",
+  "timestamp": "ISO8601_datetime",
+  "render_time_ms": float
+}
+```

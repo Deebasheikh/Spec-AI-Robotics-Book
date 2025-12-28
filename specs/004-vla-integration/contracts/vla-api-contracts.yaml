@@ -1,0 +1,115 @@
+# VLA API Contracts
+
+## Voice Command Service
+
+### `/vla/process_voice_command`
+**Method**: POST
+**Description**: Process voice command and return structured intent
+**Request**:
+```json
+{
+  "audio_file": "base64_encoded_audio",
+  "language": "en-US",
+  "robot_id": "string"
+}
+```
+
+**Response**:
+```json
+{
+  "status": "success|error",
+  "intent": {
+    "type": "string",
+    "parameters": {"key": "value"},
+    "confidence": 0.0-1.0
+  },
+  "processing_time_ms": float
+}
+```
+
+## Intent Processing Service
+
+### `/vla/process_intent`
+**Method**: POST
+**Description**: Process structured intent and return action sequence
+**Request**:
+```json
+{
+  "intent": {
+    "type": "string",
+    "parameters": {"key": "value"}
+  },
+  "context": {
+    "environment_state": {},
+    "robot_state": {}
+  }
+}
+```
+
+**Response**:
+```json
+{
+  "status": "success|error",
+  "action_sequence": [
+    {
+      "action_type": "string",
+      "parameters": {"key": "value"},
+      "estimated_duration": float
+    }
+  ],
+  "confidence": 0.0-1.0
+}
+```
+
+## Action Execution Service
+
+### `/vla/execute_sequence`
+**Method**: POST
+**Description**: Execute action sequence on robot
+**Request**:
+```json
+{
+  "sequence_id": "string",
+  "actions": [
+    {
+      "action_type": "string",
+      "parameters": {"key": "value"}
+    }
+  ],
+  "robot_id": "string"
+}
+```
+
+**Response**:
+```json
+{
+  "status": "success|error|in_progress",
+  "execution_id": "string",
+  "estimated_completion": float
+}
+```
+
+## State Monitoring Service
+
+### `/vla/get_robot_state`
+**Method**: GET
+**Description**: Get current robot state for VLA context
+**Request**:
+```json
+{
+  "robot_id": "string"
+}
+```
+
+**Response**:
+```json
+{
+  "status": "success|error",
+  "state": {
+    "position": {"x": float, "y": float, "z": float},
+    "battery_level": 0.0-1.0,
+    "available_actions": ["list", "of", "actions"],
+    "current_task": "string"
+  }
+}
+```

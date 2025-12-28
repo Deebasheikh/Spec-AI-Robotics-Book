@@ -1,0 +1,32 @@
+# perception-pipeline.yaml
+camera:
+  width: 640
+  height: 480
+  fps: 30
+  distortion_model: "plumb_bob"
+  distortion_coefficients: [0.1, -0.2, 0.0, 0.0, 0.0]
+  camera_matrix: [525.0, 0.0, 319.5, 0.0, 525.0, 239.5, 0.0, 0.0, 1.0]
+
+vslam:
+  feature_detector:
+    type: "orb"
+    nfeatures: 2000
+    scale_factor: 1.2
+    nlevels: 8
+    edge_threshold: 31
+    patch_size: 31
+    fast_threshold: 20
+
+  matcher:
+    type: "brute_force"
+    cross_check: true
+
+  pose_estimator:
+    ransac_threshold: 3.0
+    min_inliers: 10
+    max_iterations: 1000
+
+gpu_settings:
+  use_tensorrt: true
+  tensorrt_precision: "fp16"
+  max_workspace_size_bytes: 1073741824  # 1GB

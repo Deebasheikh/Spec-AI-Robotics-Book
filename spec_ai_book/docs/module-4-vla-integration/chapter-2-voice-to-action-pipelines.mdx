@@ -1,0 +1,324 @@
+---
+sidebar_position: 2
+description: Implementing voice-to-action pipeline using OpenAI Whisper, command parsing into structured intents, and mapping those intents to ROS 2 actions
+---
+
+# Chapter 2: Voice-to-Action Pipelines
+
+## Learning Objectives
+
+By the end of this chapter, you will be able to:
+- Implement a voice-to-action pipeline using OpenAI Whisper
+- Parse voice commands into structured intents
+- Map intents to appropriate ROS 2 actions
+- Create robots that respond to spoken commands
+- Integrate speech recognition with robot action systems
+
+## OpenAI Whisper Integration
+
+OpenAI Whisper is a state-of-the-art speech recognition model that converts spoken language into text. In the context of VLA systems, Whisper serves as the bridge between human voice commands and the digital processing required by robotic systems.
+
+### Setting Up Whisper
+
+To integrate Whisper into our VLA system, we need to install the required dependencies:
+
+```bash
+pip install openai-whisper
+```
+
+### Basic Whisper Implementation
+
+Here's a basic implementation of Whisper for voice command processing:
+
+```python
+import whisper
+import torch
+
+def transcribe_audio(audio_file_path):
+    # Load the Whisper model
+    model = whisper.load_model("base")
+
+    # Transcribe the audio
+    result = model.transcribe(audio_file_path)
+
+    return result["text"]
+```
+
+### Real-time Voice Processing
+
+For real-time voice processing, we can capture audio from a microphone and process it in chunks:
+
+```python
+import pyaudio
+import wave
+import whisper
+
+def record_audio(duration=5, filename="temp_audio.wav"):
+    # Audio recording parameters
+    chunk = 1024
+    format = pyaudio.paInt16
+    channels = 1
+    rate = 44100
+
+    p = pyaudio.PyAudio()
+
+    # Start recording
+    stream = p.open(format=format,
+                    channels=channels,
+                    rate=rate,
+                    input=True,
+                    frames_per_buffer=chunk)
+
+    print("Recording...")
+    frames = []
+
+    for i in range(0, int(rate / chunk * duration)):
+        data = stream.read(chunk)
+        frames.append(data)
+
+    print("Finished recording")
+
+    # Stop recording
+    stream.stop_stream()
+    stream.close()
+    p.terminate()
+
+    # Save the recorded data as a WAV file
+    wf = wave.open(filename, 'wb')
+    wf.setnchannels(channels)
+    wf.setsampwidth(p.get_sample_size(format))
+    wf.setframerate(rate)
+    wf.writeframes(b''.join(frames))
+    wf.close()
+
+    return filename
+
+def process_voice_command(duration=5):
+    # Record audio
+    audio_file = record_audio(duration)
+
+    # Transcribe using Whisper
+    model = whisper.load_model("base")
+    result = model.transcribe(audio_file)
+
+    return result["text"]
+```
+
+## Intent Parsing
+
+Once we have the transcribed text from Whisper, we need to parse it into structured intents that can be mapped to robot actions. Intent parsing involves identifying the action type and extracting relevant parameters.
+
+### Basic Intent Parser
+
+Here's a simple intent parser implementation:
+
+```python
+import re
+from typing import Dict, List, Optional
+
+class IntentParser:
+    def __init__(self):
+        # Define action patterns
+        self.patterns = {
+            "move": [
+                r"move\s+(?P<direction>forward|backward|left|right|up|down)\s*(?P<distance>\d+\.?\d*)?\s*(?P<unit>meters|cm|units)?",
+                r"go\s+(?P<direction>forward|backward|left|right|up|down)\s*(?P<distance>\d+\.?\d*)?\s*(?P<unit>meters|cm|units)?",
+            ],
+            "grasp": [
+                r"pick\s+up\s+(?P<object>.+)",
+                r"grasp\s+(?P<object>.+)",
+                r"take\s+(?P<object>.+)",
+            ],
+            "navigate": [
+                r"go\s+to\s+(?P<location>.+)",
+                r"move\s+to\s+(?P<location>.+)",
+                r"navigate\s+to\s+(?P<location>.+)",
+            ],
+            "speak": [
+                r"say\s+(?P<text>.+)",
+                r"speak\s+(?P<text>.+)",
+            ]
+        }
+
+    def parse_intent(self, text: str) -> Dict:
+        text = text.lower().strip()
+
+        for action_type, patterns in self.patterns.items():
+            for pattern in patterns:
+                match = re.search(pattern, text)
+                if match:
+                    parameters = match.groupdict()
+                    return {
+                        "type": action_type,
+                        "parameters": parameters,
+                        "confidence": 0.9  # High confidence for pattern matching
+                    }
+
+        # If no pattern matches, return a generic intent
+        return {
+            "type": "unknown",
+            "parameters": {"text": text},
+            "confidence": 0.1
+        }
+
+# Example usage
+parser = IntentParser()
+intent = parser.parse_intent("Move forward 2 meters")
+print(intent)  # {'type': 'move', 'parameters': {'direction': 'forward', 'distance': '2', 'unit': 'meters'}, 'confidence': 0.9}
+```
+
+### Advanced Intent Parsing with LLMs
+
+For more sophisticated intent parsing, we can use Large Language Models to understand context and extract more complex information:
+
+```python
+import openai
+from typing import Dict
+
+class LLMIntentParser:
+    def __init__(self, api_key: str):
+        openai.api_key = api_key
+
+    def parse_intent(self, text: str) -> Dict:
+        prompt = f"""
+        Parse the following voice command into a structured intent:
+        Command: "{text}"
+
+        Return a JSON object with the following structure:
+        {{
+            "type": "action_type",
+            "parameters": {{"param1": "value1", "param2": "value2"}},
+            "confidence": 0.0-1.0
+        }}
+
+        Action types can be: move, grasp, navigate, speak, look_at, wave, or unknown
+        """
+
+        try:
+            response = openai.ChatCompletion.create(
+                model="gpt-3.5-turbo",
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0.1
+            )
+
+            import json
+            intent = json.loads(response.choices[0].message.content)
+            return intent
+        except Exception as e:
+            # Fallback to simple parsing if LLM fails
+            print(f"LLM parsing failed: {e}")
+            # Return a simple unknown intent
+            return {
+                "type": "unknown",
+                "parameters": {"text": text},
+                "confidence": 0.5
+            }
+```
+
+## ROS 2 Action Mapping
+
+Once we have a structured intent, we need to map it to appropriate ROS 2 actions. This involves converting the parsed intent into ROS 2 action calls that can be executed by the robot.
+
+### ROS 2 Action Client Example
+
+Here's an example of how to map intents to ROS 2 actions:
+
+```python
+import rclpy
+from rclpy.action import ActionClient
+from rclpy.node import Node
+from geometry_msgs.msg import Twist
+from std_msgs.msg import String
+
+class VLAActionMapper(Node):
+    def __init__(self):
+        super().__init__('vla_action_mapper')
+
+        # Publisher for movement commands
+        self.cmd_vel_publisher = self.create_publisher(Twist, '/cmd_vel', 10)
+
+        # Publisher for speech
+        self.speech_publisher = self.create_publisher(String, '/tts_input', 10)
+
+    def execute_intent(self, intent: Dict):
+        intent_type = intent.get("type", "unknown")
+
+        if intent_type == "move":
+            self.execute_move(intent["parameters"])
+        elif intent_type == "navigate":
+            self.execute_navigate(intent["parameters"])
+        elif intent_type == "speak":
+            self.execute_speak(intent["parameters"])
+        elif intent_type == "grasp":
+            self.execute_grasp(intent["parameters"])
+        else:
+            self.get_logger().info(f"Unknown intent type: {intent_type}")
+
+    def execute_move(self, params: Dict):
+        twist = Twist()
+
+        direction = params.get("direction", "forward")
+        distance = float(params.get("distance", 1.0))
+
+        if direction == "forward":
+            twist.linear.x = 0.5  # m/s
+        elif direction == "backward":
+            twist.linear.x = -0.5
+        elif direction == "left":
+            twist.angular.z = 0.5
+        elif direction == "right":
+            twist.angular.z = -0.5
+
+        # Publish the command for a duration based on distance
+        duration = distance / 0.5  # Assuming 0.5 m/s speed
+        self.cmd_vel_publisher.publish(twist)
+
+        # Stop after duration
+        self.get_logger().info(f"Moving {direction} for {duration} seconds")
+
+        # In a real implementation, you'd use a timer to stop after the duration
+        # For now, we'll just send the stop command immediately
+        stop_twist = Twist()
+        self.cmd_vel_publisher.publish(stop_twist)
+
+    def execute_speak(self, params: Dict):
+        text = params.get("text", "")
+        msg = String()
+        msg.data = text
+        self.speech_publisher.publish(msg)
+        self.get_logger().info(f"Speaking: {text}")
+
+# Example usage
+def main():
+    rclpy.init()
+    mapper = VLAActionMapper()
+
+    # Example intent
+    intent = {
+        "type": "move",
+        "parameters": {"direction": "forward", "distance": "2", "unit": "meters"},
+        "confidence": 0.9
+    }
+
+    mapper.execute_intent(intent)
+
+    rclpy.spin(mapper)
+    mapper.destroy_node()
+    rclpy.shutdown()
+```
+
+## Exercises
+
+1. **Implementation Exercise**: Create a simple voice command system that can handle at least 5 different types of commands (move, grasp, navigate, speak, look_at).
+
+2. **Integration Challenge**: Connect your voice command system to a simulated robot in Gazebo and execute the commands in the simulation environment.
+
+3. **Accuracy Test**: Test your intent parser with various voice command variations and measure the accuracy of intent recognition.
+
+4. **Real-time Processing**: Implement a real-time voice processing system that can continuously listen for commands and execute them.
+
+## Summary and Next Steps
+
+In this chapter, we've implemented a complete voice-to-action pipeline using OpenAI Whisper for speech recognition, intent parsing to convert commands into structured actions, and ROS 2 action mapping to execute those actions on the robot. You now have the foundation to create robots that respond to spoken commands with sophisticated speech recognition capabilities.
+
+In the next chapter, we'll explore cognitive planning with LLMs, where we'll use Large Language Models to break down complex commands into executable action sequences, enabling robots to understand and execute more sophisticated multi-step tasks.

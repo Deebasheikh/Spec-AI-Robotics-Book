@@ -1,0 +1,345 @@
+---
+sidebar_position: 3
+description: Implementing cognitive planning using LLMs that break high-level commands into executable action sequences
+---
+
+# Chapter 3: Cognitive Planning with LLMs
+
+## Learning Objectives
+
+By the end of this chapter, you will be able to:
+- Implement cognitive planning using Large Language Models (LLMs)
+- Break high-level commands into executable action sequences
+- Create robots that interpret complex commands like "Pick up the object"
+- Execute multi-step tasks through perception, navigation, and manipulation
+- Design intelligent command interpretation and execution planning systems
+
+## LLMs for Task Decomposition
+
+Large Language Models (LLMs) excel at understanding complex, high-level commands and breaking them down into sequences of executable actions. This cognitive planning capability is essential for creating robots that can handle natural language instructions that require multiple steps to complete.
+
+### The Planning Process
+
+When a robot receives a complex command like "Pick up the red ball and place it on the table," the LLM needs to decompose this into a sequence of actions:
+
+1. **Perception**: Identify the red ball and the table in the environment
+2. **Navigation**: Move to the location of the red ball
+3. **Manipulation**: Pick up the red ball
+4. **Navigation**: Move to the location of the table
+5. **Manipulation**: Place the ball on the table
+
+### Basic Task Decomposition Example
+
+Here's a simple example of how an LLM can be used for task decomposition:
+
+```python
+import openai
+import json
+from typing import List, Dict
+
+class CognitivePlanner:
+    def __init__(self, api_key: str):
+        openai.api_key = api_key
+
+    def decompose_task(self, high_level_command: str, environment_state: Dict) -> List[Dict]:
+        """
+        Decompose a high-level command into a sequence of executable actions.
+
+        Args:
+            high_level_command: The high-level command to decompose
+            environment_state: Current state of the environment
+
+        Returns:
+            List of action dictionaries with type, parameters, and estimated duration
+        """
+        prompt = f"""
+        Decompose the following high-level command into a sequence of executable actions:
+        Command: "{high_level_command}"
+
+        Current environment state: {json.dumps(environment_state)}
+
+        Return a JSON array of action objects with the following structure:
+        {{
+            "action_type": "perceive|navigate|manipulate|speak|wait",
+            "parameters": {{"param1": "value1", "param2": "value2"}},
+            "estimated_duration": float  # in seconds
+        }}
+
+        The action sequence should be executable by a humanoid robot and achieve the goal specified in the command.
+        """
+
+        try:
+            response = openai.ChatCompletion.create(
+                model="gpt-3.5-turbo",
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0.1
+            )
+
+            action_sequence = json.loads(response.choices[0].message.content)
+            return action_sequence
+        except Exception as e:
+            print(f"Task decomposition failed: {e}")
+            # Return a simple fallback sequence
+            return [
+                {
+                    "action_type": "speak",
+                    "parameters": {"text": f"Could not understand command: {high_level_command}"},
+                    "estimated_duration": 2.0
+                }
+            ]
+
+# Example usage
+planner = CognitivePlanner("your-api-key-here")
+
+environment = {
+    "objects": [
+        {"name": "red ball", "location": {"x": 1.0, "y": 2.0, "z": 0.5}, "color": "red"},
+        {"name": "table", "location": {"x": 3.0, "y": 1.0, "z": 0.0}, "type": "furniture"}
+    ],
+    "robot_position": {"x": 0.0, "y": 0.0, "z": 0.0}
+}
+
+actions = planner.decompose_task("Pick up the red ball and place it on the table", environment)
+print(json.dumps(actions, indent=2))
+```
+
+### Advanced Task Decomposition with Context Awareness
+
+For more sophisticated planning, we can incorporate context awareness to handle ambiguous commands:
+
+```python
+class ContextAwarePlanner:
+    def __init__(self, api_key: str):
+        openai.api_key = api_key
+        self.task_history = []  # Keep track of previous tasks
+
+    def decompose_task_with_context(self, command: str, environment_state: Dict,
+                                   robot_state: Dict) -> Dict:
+        """
+        Decompose a task with awareness of context, environment, and robot state.
+        """
+        context = {
+            "current_task": command,
+            "environment_state": environment_state,
+            "robot_state": robot_state,
+            "task_history": self.task_history[-5:]  # Last 5 tasks
+        }
+
+        prompt = f"""
+        You are a cognitive planner for a humanoid robot. Decompose the following command into executable actions,
+        considering the current context and state.
+
+        Command: "{command}"
+
+        Context:
+        {json.dumps(context, indent=2)}
+
+        Return a JSON object with:
+        {{
+            "action_sequence": [
+                {{
+                    "action_type": "perceive|navigate|manipulate|speak|wait",
+                    "parameters": {{"param1": "value1"}},
+                    "estimated_duration": float,
+                    "description": "Human-readable description of the action"
+                }}
+            ],
+            "confidence": 0.0-1.0,
+            "reasoning": "Brief explanation of your planning process"
+        }}
+        """
+
+        try:
+            response = openai.ChatCompletion.create(
+                model="gpt-4",
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0.1
+            )
+
+            result = json.loads(response.choices[0].message.content)
+
+            # Add this task to history
+            self.task_history.append({
+                "command": command,
+                "action_sequence": result["action_sequence"],
+                "timestamp": time.time()
+            })
+
+            return result
+        except Exception as e:
+            print(f"Context-aware task decomposition failed: {e}")
+            return {
+                "action_sequence": [],
+                "confidence": 0.0,
+                "reasoning": "Failed to decompose task"
+            }
+```
+
+## Command-to-Action Sequence Mapping
+
+The mapping from high-level commands to action sequences involves several key components:
+
+### 1. Semantic Understanding
+
+The LLM must understand the semantics of the command, including:
+- Objects to interact with
+- Actions to perform
+- Locations or spatial relationships
+- Temporal relationships between actions
+
+### 2. Environmental Context Integration
+
+The planner must incorporate environmental information:
+- Object locations and properties
+- Obstacle information
+- Available robot capabilities
+- Current robot state
+
+### 3. Action Feasibility Checking
+
+Before executing, the planner should verify that:
+- The robot is capable of performing each action
+- The environment allows for the planned sequence
+- Safety constraints are satisfied
+
+### Example Implementation
+
+Here's a more complete implementation of command-to-action mapping:
+
+```python
+import time
+from dataclasses import dataclass
+from typing import Optional
+
+@dataclass
+class Action:
+    action_type: str
+    parameters: Dict
+    estimated_duration: float
+    description: str
+
+class CommandMapper:
+    def __init__(self, api_key: str):
+        openai.api_key = api_key
+        self.robot_capabilities = [
+            "move_base", "manipulate", "speak", "perceive", "grasp"
+        ]
+
+    def map_command_to_sequence(self, command: str, context: Dict) -> List[Action]:
+        """
+        Map a high-level command to a sequence of executable actions.
+        """
+        # First, use LLM to decompose the task
+        action_sequence = self._llm_decompose_task(command, context)
+
+        # Then, validate and refine the sequence
+        validated_sequence = self._validate_action_sequence(action_sequence, context)
+
+        return validated_sequence
+
+    def _llm_decompose_task(self, command: str, context: Dict) -> List[Dict]:
+        """
+        Use LLM to decompose the task into a sequence of actions.
+        """
+        prompt = f"""
+        Decompose the command "{command}" into a sequence of actions for a humanoid robot.
+
+        Environment context: {json.dumps(context)}
+
+        Return a JSON array of action objects with:
+        - action_type: perceive, navigate, manipulate, speak, wait
+        - parameters: specific to the action type
+        - estimated_duration: in seconds
+        - description: human-readable description
+        """
+
+        response = openai.ChatCompletion.create(
+            model="gpt-3.5-turbo",
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.1
+        )
+
+        return json.loads(response.choices[0].message.content)
+
+    def _validate_action_sequence(self, actions: List[Dict], context: Dict) -> List[Action]:
+        """
+        Validate the action sequence for feasibility and refine as needed.
+        """
+        validated = []
+
+        for action_dict in actions:
+            # Check if robot has capability
+            if not self._has_capability(action_dict["action_type"]):
+                # Replace with a feasible alternative or error action
+                validated.append(Action(
+                    action_type="speak",
+                    parameters={"text": f"Cannot perform {action_dict['action_type']}, capability not available"},
+                    estimated_duration=2.0,
+                    description="Capability not available error"
+                ))
+                continue
+
+            # Create validated action
+            validated.append(Action(
+                action_type=action_dict["action_type"],
+                parameters=action_dict["parameters"],
+                estimated_duration=action_dict["estimated_duration"],
+                description=action_dict["description"]
+            ))
+
+        return validated
+
+    def _has_capability(self, action_type: str) -> bool:
+        """
+        Check if the robot has the capability to perform the action.
+        """
+        # This would typically query the robot's actual capabilities
+        return action_type in self.robot_capabilities
+
+# Example usage
+mapper = CommandMapper("your-api-key")
+
+context = {
+    "environment": {
+        "objects": [
+            {"name": "red cup", "location": [1.0, 2.0, 0.5], "color": "red"},
+            {"name": "table", "location": [3.0, 1.0, 0.0]}
+        ],
+        "robot_position": [0.0, 0.0, 0.0]
+    },
+    "robot_state": {
+        "battery_level": 0.8,
+        "gripper_status": "open"
+    }
+}
+
+actions = mapper.map_command_to_sequence("Pick up the red cup and place it on the table", context)
+for action in actions:
+    print(f"- {action.description} ({action.action_type})")
+```
+
+## Exercises
+
+1. **Complex Task Planning**: Implement a cognitive planner that can handle complex multi-step tasks like "Go to the kitchen, find a red apple, pick it up, and bring it to me."
+
+2. **Context-Aware Planning**: Enhance your planner to consider previous tasks and maintain context across multiple commands.
+
+3. **Error Handling**: Implement robust error handling in your action sequences, with fallback plans when actions fail.
+
+4. **Optimization Challenge**: Create a planner that optimizes action sequences for efficiency, considering factors like distance, battery level, and task priority.
+
+## Summary and Conclusion
+
+In this chapter, we've explored cognitive planning with LLMs, implementing systems that can break down complex, high-level commands into executable action sequences. You've learned how to:
+
+- Use LLMs for task decomposition of complex commands
+- Map high-level commands to specific action sequences
+- Incorporate environmental context and robot state into planning
+- Handle complex multi-step tasks involving perception, navigation, and manipulation
+
+With the completion of this chapter, you now have a complete VLA (Vision-Language-Action) system that can:
+1. Process voice commands using OpenAI Whisper (Chapter 1)
+2. Parse commands into structured intents and map them to ROS 2 actions (Chapter 2)
+3. Perform cognitive planning to break down complex commands into executable sequences (Chapter 3)
+
+This completes the Vision-Language-Action Integration module, providing you with the knowledge and tools to create intelligent, language-driven humanoid robots that can interpret natural language commands and execute them through perception, planning, and action systems.

@@ -1,0 +1,181 @@
+# API Contract: ROS 2 Educational Module Supplementary Services
+# Note: This is for potential supplementary services, as the main content is static Docusaurus documentation
+
+openapi: 3.0.0
+info:
+  title: ROS 2 Educational Module API
+  description: Supplementary API for the ROS 2 Educational Module
+  version: 1.0.0
+  contact:
+    name: Educational Module Team
+
+paths:
+  /api/code-examples:
+    get:
+      summary: Get available code examples
+      description: Retrieve a list of ROS 2 code examples with their metadata
+      responses:
+        '200':
+          description: List of code examples
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  examples:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CodeExample'
+
+  /api/exercises:
+    get:
+      summary: Get available exercises
+      description: Retrieve a list of ROS 2 exercises with their metadata
+      responses:
+        '200':
+          description: List of exercises
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  exercises:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Exercise'
+
+  /api/chapters:
+    get:
+      summary: Get available chapters
+      description: Retrieve a list of ROS 2 educational chapters
+      responses:
+        '200':
+          description: List of chapters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  chapters:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Chapter'
+
+components:
+  schemas:
+    CodeExample:
+      type: object
+      required:
+        - id
+        - title
+        - language
+        - code
+        - description
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the code example
+        title:
+          type: string
+          description: Descriptive title of the code example
+        language:
+          type: string
+          description: Programming language (python, xml, bash, etc.)
+          enum: [python, xml, bash, cpp]
+        code:
+          type: string
+          description: The actual code snippet
+        description:
+          type: string
+          description: Explanation of what the code does
+        expectedOutput:
+          type: string
+          description: What the code should produce when run
+        runnable:
+          type: boolean
+          description: Whether the example can be executed by students
+        chapterId:
+          type: string
+          description: Reference to the chapter this example belongs to
+
+    Exercise:
+      type: object
+      required:
+        - id
+        - title
+        - description
+        - difficulty
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the exercise
+        title:
+          type: string
+          description: Descriptive title of the exercise
+        description:
+          type: string
+          description: Detailed instructions for the exercise
+        difficulty:
+          type: string
+          description: Difficulty level
+          enum: [basic, intermediate, challenging]
+        solution:
+          type: string
+          description: Solution or approach guidance
+        hints:
+          type: array
+          items:
+            type: string
+          description: Array of hints for students
+        chapterId:
+          type: string
+          description: Reference to the chapter this exercise belongs to
+
+    Chapter:
+      type: object
+      required:
+        - id
+        - name
+        - slug
+        - content
+        - difficulty
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the chapter
+        name:
+          type: string
+          description: Name of the chapter
+        slug:
+          type: string
+          description: URL-friendly identifier
+        content:
+          type: string
+          description: Chapter content in MDX format
+        learningObjectives:
+          type: array
+          items:
+            type: string
+          description: Array of learning objectives
+        prerequisites:
+          type: array
+          items:
+            type: string
+          description: Array of prerequisite knowledge
+        duration:
+          type: integer
+          description: Estimated completion time in minutes
+        difficulty:
+          type: string
+          description: Difficulty level
+          enum: [beginner, intermediate, advanced]
+        exercises:
+          type: array
+          items:
+            $ref: '#/components/schemas/Exercise'
+          description: Exercises included in this chapter
+        codeExamples:
+          type: array
+          items:
+            $ref: '#/components/schemas/CodeExample'
+          description: Code examples included in this chapter

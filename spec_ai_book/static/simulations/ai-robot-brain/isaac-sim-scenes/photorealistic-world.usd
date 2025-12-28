@@ -1,0 +1,58 @@
+#usda 1.0
+
+def Xform "World"
+{
+    def Xform "GroundPlane"
+    {
+        def Plane "plane"
+        {
+            add references = @./materials.usda@</PlaneMaterial>
+            double size = 10
+        }
+    }
+
+    def Xform "Environment"
+    {
+        def DomeLight "DomeLight"
+        {
+            string texture:uri = "builtin://chr_hdr_00_4c.hdr"
+            float intensity = 1000
+            bool visible = 1
+        }
+
+        def DistantLight "DistantLight"
+        {
+            float intensity = 1000
+            float angle = 0.5
+            float exposure = 0
+            color3f color = (1, 1, 1)
+            float rotation = 0
+            bool visible = 1
+        }
+    }
+
+    def Xform "Objects"
+    {
+        def Cube "cube"
+        {
+            double size = 1.0
+            add references = @./materials.usda@</CubeMaterial>
+            double3 xformOp:translate = (0, 0, 0.5)
+        }
+
+        def Sphere "sphere"
+        {
+            double radius = 0.5
+            add references = @./materials.usda@</SphereMaterial>
+            double3 xformOp:translate = (2, 0, 0.5)
+        }
+
+        def Cylinder "cylinder"
+        {
+            double radius = 0.3
+            double height = 1.0
+            add references = @./materials.usda@</CylinderMaterial>
+            double3 xformOp:translate = (-2, 0, 0.5)
+        }
+    }
+}

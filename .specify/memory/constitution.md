@@ -1,55 +1,44 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!-- SYNC IMPACT REPORT
+Version change: N/A → 1.0.0 (initial project constitution)
+Added sections: All principles and sections for the new project
+Removed sections: None (new constitution)
+Modified principles: N/A (new project)
+Templates requiring updates: ⚠ pending review of .specify/templates/plan-template.md, .specify/templates/spec-template.md, .specify/templates/tasks-template.md
+Follow-up TODOs: None
+-->
+
+# Spec-Driven Book with Embedded RAG Chatbot Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### Spec-First Development
+All features and functionality must be specified in detail before implementation begins. Claude Code implements only what is explicitly defined in the specs. All behavior must be traceable back to specifications.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### Technical Accuracy and Consistency
+All content and code examples must be technically accurate, consistent, and verified. Code snippets must be runnable or clearly labeled as illustrative. All architectural decisions must be justified and documented.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### Retrieval-Grounded Answers Only
+The RAG chatbot must provide answers strictly grounded in the book content or user-selected text. No hallucinations or fabricated information is allowed. Responses must be source-grounded with references to the original content.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### Reproducible Architecture
+All architecture and infrastructure must be reproducible and documented. The Docusaurus book and RAG backend must be deployable using the specified technology stack with clear setup instructions.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### Security and Configuration Management
+No hardcoded secrets or credentials. All sensitive configuration must be managed through environment variables or secure configuration management. APIs must be properly documented.
 
-### [PRINCIPLE_6_NAME]
+### MDX Documentation Standard
+All book content must follow MDX standards for Docusaurus. Content must be structured appropriately with clear navigation, runnable examples, and progressive difficulty across chapters.
 
+## Technology Stack Requirements
 
-[PRINCIPLE__DESCRIPTION]
+Frontend: Docusaurus with GitHub Pages deployment. Backend: FastAPI for RAG services. Database: Neon Serverless Postgres. Vector Storage: Qdrant Cloud (Free Tier). AI Integration: OpenAI Agents / ChatKit SDKs. Deployment constrained to free-tier cloud usage.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+## Development Workflow
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
-
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
-
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+Spec-Kit Plus defines the source of truth for all development. Claude Code implements only what specs define. All changes must be traceable. Implementation must match specifications exactly. Regular compliance reviews required.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This Constitution supersedes all other development practices. Amendments require explicit documentation and approval. All pull requests and reviews must verify constitutional compliance. Complexity must be justified with clear benefits. The constitution governs all project decisions and trade-offs.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2025-12-20 | **Last Amended**: 2025-12-20

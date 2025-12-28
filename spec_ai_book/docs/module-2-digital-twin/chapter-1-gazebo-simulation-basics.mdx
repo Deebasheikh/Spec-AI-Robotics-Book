@@ -1,0 +1,243 @@
+---
+sidebar_position: 1
+title: "Chapter 1: Gazebo Simulation Basics"
+description: "Learn the fundamentals of Gazebo simulation environment setup, physics, gravity, and collisions for humanoid robots."
+---
+
+# Chapter 1: Gazebo Simulation Basics
+
+## Learning Objectives
+
+By the end of this chapter, you will be able to:
+- Set up a basic Gazebo simulation environment
+- Understand the core concepts of physics simulation in Gazebo
+- Configure gravity and collision properties
+- Create simple world environments with physics properties
+- Run and interact with basic simulation scenarios
+
+## Introduction to Gazebo Simulation
+
+Gazebo is a powerful physics-based simulation environment that allows us to create realistic robot simulations. For humanoid robots, Gazebo provides accurate physics simulation that helps us understand how our robots will behave in the real world before deploying them on actual hardware.
+
+### Why Simulation-First Development?
+
+The simulation-first approach allows us to:
+- Test robot behaviors in a safe environment
+- Validate control algorithms without hardware risk
+- Experiment with different scenarios quickly
+- Understand physics interactions before real-world deployment
+
+## Setting Up Your First Gazebo Environment
+
+### Understanding the SDF Format
+
+Simulation Description Format (SDF) is the XML-based format used by Gazebo to describe simulation environments. An SDF file contains information about:
+- World properties (gravity, physics engine)
+- Models (robots, objects)
+- Sensors
+- Lighting and visual properties
+
+Here's a basic SDF structure:
+
+```xml
+<?xml version="1.0" ?>
+<sdf version="1.7">
+  <world name="my_world">
+    <!-- World content goes here -->
+  </world>
+</sdf>
+```
+
+### Creating a Basic World
+
+Let's look at the basic world file we created in our simulation assets:
+
+```xml
+<?xml version="1.0" ?>
+<sdf version="1.7">
+  <world name="basic_world">
+    <!-- Include the default Gazebo world -->
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+
+    <include>
+      <uri>model://sun</uri>
+    </include>
+
+    <!-- Physics properties -->
+    <physics type="ode">
+      <gravity>0 0 -9.8</gravity>
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1</real_time_factor>
+      <real_time_update_rate>1000</real_time_update_rate>
+    </physics>
+
+    <!-- Example static object -->
+    <model name="table">
+      <pose>2 2 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.8 0.8 0.8 1</ambient>
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>
+```
+
+### Key Physics Concepts
+
+#### Gravity
+The `<gravity>` tag defines the gravitational acceleration in the simulation. The default value `0 0 -9.8` represents Earth's gravity (9.8 m/s²) pulling objects downward along the negative Z-axis.
+
+#### Physics Engine
+Gazebo uses different physics engines (ODE, Bullet, Simbody). The Open Dynamics Engine (ODE) is the most commonly used for its balance of accuracy and performance.
+
+#### Time Steps
+- `max_step_size`: Maximum time step for physics updates (smaller = more accurate but slower)
+- `real_time_update_rate`: How many physics steps per second to maintain real-time performance
+
+## Understanding Collision and Visual Properties
+
+In Gazebo, each model can have both collision and visual properties:
+
+- **Collision**: Defines how objects interact physically (shape, mass, friction)
+- **Visual**: Defines how objects appear visually (color, texture, transparency)
+
+This separation allows for efficient simulation where complex visual models can use simplified collision geometry.
+
+### Example: Basic Box Model
+```xml
+<model name="box">
+  <pose>0 0 0.5 0 0 0</pose>
+  <link name="link">
+    <!-- Collision properties -->
+    <collision name="collision">
+      <geometry>
+        <box>
+          <size>1 1 1</size>
+        </box>
+      </geometry>
+    </collision>
+    <!-- Visual properties -->
+    <visual name="visual">
+      <geometry>
+        <box>
+          <size>1 1 1</size>
+        </box>
+      </geometry>
+      <material>
+        <ambient>1 0 0 1</ambient>  <!-- Red color -->
+        <diffuse>1 0 0 1</diffuse>
+      </material>
+    </visual>
+  </link>
+</model>
+```
+
+## Running Your First Simulation
+
+To run the basic simulation we've set up, use the following command:
+
+```bash
+# Source ROS 2 environment
+source /opt/ros/humble/setup.bash
+
+# Launch the basic simulation
+ros2 launch spec_ai_book/static/simulations/digital-twin/launch/basic_simulation.launch.py
+```
+
+## Working with Robot Models (URDF)
+
+URDF (Unified Robot Description Format) is used to describe robot models in ROS. Our simple humanoid robot includes:
+
+- Base link and torso
+- Head
+- Arms (upper and lower) with joints
+- Legs (upper and lower) with joints
+
+The robot model includes collision and visual properties for each part, as well as joint definitions that allow for movement.
+
+## Code Example: Spawning a Robot in Gazebo
+
+Here's how we spawn our humanoid robot in the simulation:
+
+```python
+import os
+from launch import LaunchDescription
+from launch_ros.actions import Node
+from launch.actions import IncludeLaunchDescription
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from ament_index_python.packages import get_package_share_directory
+
+def generate_launch_description():
+    # Launch Gazebo with world
+    launch_dir = os.path.join(get_package_share_directory('gazebo_ros'), 'launch')
+
+    gazebo = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(os.path.join(launch_dir, 'gazebo.launch.py')),
+        launch_arguments={
+            'world': 'basic_world.world',
+        }.items()
+    )
+
+    # Spawn the robot
+    spawn_entity = Node(
+        package='gazebo_ros',
+        executable='spawn_entity.py',
+        arguments=[
+            '-entity', 'simple_humanoid',
+            '-file', '/path/to/simple_humanoid.urdf',  # Updated to actual path
+            '-x', '0',
+            '-y', '0',
+            '-z', '1'
+        ],
+        output='screen'
+    )
+
+    return LaunchDescription([
+        gazebo,
+        spawn_entity
+    ])
+```
+
+## Exercises
+
+1. **Modify the World**: Add another object to the basic world file and observe how it interacts with gravity.
+
+2. **Adjust Physics Parameters**: Change the gravity value in the SDF file to see how it affects object behavior.
+
+3. **Create a Simple Model**: Define your own simple geometric object (sphere, cylinder, etc.) and add it to the world.
+
+4. **Experiment with Joints**: Modify the humanoid model's joint limits to see how it affects the robot's range of motion.
+
+## Summary
+
+In this chapter, we've covered the fundamentals of Gazebo simulation:
+- Understanding SDF format for world description
+- Setting up physics properties like gravity and time steps
+- Creating collision and visual properties for objects
+- Working with URDF robot models
+- Launching simulations with ROS 2 launch files
+
+These concepts form the foundation for more advanced simulation work, including sensor simulation and digital twin integration.
+
+## Next Steps
+
+In the next chapter, we'll explore sensor simulation in Gazebo, learning how to add LiDAR, depth cameras, and IMU sensors to our humanoid robot model.

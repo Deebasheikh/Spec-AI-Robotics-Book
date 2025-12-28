@@ -1,0 +1,625 @@
+---
+sidebar_position: 3
+title: "Chapter 3: Unity Digital Twin"
+description: "Learn how to create high-fidelity visual representations in Unity that mirror the Gazebo simulation for rendering, human-robot interaction, and scene control."
+---
+
+# Chapter 3: Unity Digital Twin
+
+## Learning Objectives
+
+By the end of this chapter, you will be able to:
+- Understand the concept of digital twins in robotics
+- Set up Unity for robot visualization
+- Create high-fidelity visual representations of robots
+- Implement human-robot interaction in Unity
+- Control scenes and visualization parameters
+- Connect Unity to ROS for real-time data
+
+## Introduction to Digital Twins
+
+A digital twin is a virtual replica of a physical system that can be used for simulation, monitoring, and control. In robotics, digital twins enable us to:
+- Visualize robot behavior in a high-fidelity environment
+- Test human-robot interaction scenarios
+- Debug robot systems without physical hardware
+- Plan and validate robot actions before execution
+
+### Benefits of Unity for Digital Twins
+
+Unity provides several advantages for creating robot digital twins:
+- **High-quality rendering**: Realistic visual representations
+- **Flexible interaction**: Support for various input methods
+- **Cross-platform deployment**: Run on multiple devices
+- **Rich ecosystem**: Extensive asset store and community
+
+## Setting Up Unity for Robot Visualization
+
+### Unity Project Configuration
+
+To set up a Unity project for robot visualization:
+
+1. **Create a new 3D project** in Unity Hub
+2. **Import the ROS# package** for Unity-ROS communication
+3. **Configure the build settings** for your target platform
+4. **Set up the Universal Render Pipeline (URP)** for better performance
+
+### Basic Scene Structure
+
+A typical Unity scene for robot visualization includes:
+- **Main Camera**: For viewing the robot and environment
+- **Directional Light**: For realistic lighting
+- **Robot GameObject**: Hierarchical structure representing the robot
+- **ROS Connection**: For communication with the Gazebo simulation
+
+## Creating High-Fidelity Visual Representations
+
+### Robot Hierarchy in Unity
+
+In Unity, we represent a robot as a hierarchy of GameObjects:
+
+```
+Robot (Root)
+├── Torso
+│   ├── Head
+│   ├── Left Arm
+│   │   └── Left Lower Arm
+│   ├── Right Arm
+│   │   └── Right Lower Arm
+│   ├── Left Leg
+│   │   └── Left Lower Leg
+│   └── Right Leg
+│       └── Right Lower Leg
+```
+
+### Visualizing Robot Joints
+
+Each joint in the robot is represented as a Transform in Unity that can be animated based on real joint angles from the ROS simulation.
+
+### Unity Robot Visualizer Script
+
+Here's our robot visualizer script that connects Unity to ROS:
+
+```csharp
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+public class RobotVisualizer : MonoBehaviour
+{
+    public string robotName = "simple_humanoid";
+    private Transform robotTransform;
+
+    // Robot joint references for visualization
+    public Transform torso;
+    public Transform head;
+    public Transform leftUpperArm;
+    public Transform leftLowerArm;
+    public Transform rightUpperArm;
+    public Transform rightLowerArm;
+    public Transform leftUpperLeg;
+    public Transform leftLowerLeg;
+    public Transform rightUpperLeg;
+    public Transform rightLowerLeg;
+
+    // ROS connection variables
+    private float updateRate = 0.05f; // Update every 50ms
+    private float lastUpdateTime = 0f;
+
+    void Start()
+    {
+        InitializeRobot();
+        StartCoroutine(UpdateRobotPosition());
+    }
+
+    void InitializeRobot()
+    {
+        // Create robot hierarchy if it doesn't exist
+        if (torso == null)
+        {
+            // Create a basic humanoid structure for visualization
+            robotTransform = new GameObject(robotName).transform;
+            torso = CreateLimb("torso", Vector3.zero, Vector3.one * 0.3f, Color.white);
+            head = CreateLimb("head", Vector3.up * 0.3f, Vector3.one * 0.1f, Color.yellow);
+            leftUpperArm = CreateLimb("left_upper_arm", Vector3.left * 0.2f + Vector3.up * 0.1f, new Vector3(0.05f, 0.15f, 0.05f), Color.red);
+            leftLowerArm = CreateLimb("left_lower_arm", Vector3.left * 0.2f + Vector3.up * -0.2f, new Vector3(0.05f, 0.15f, 0.05f), Color.red);
+            rightUpperArm = CreateLimb("right_upper_arm", Vector3.right * 0.2f + Vector3.up * 0.1f, new Vector3(0.05f, 0.15f, 0.05f), Color.red);
+            rightLowerArm = CreateLimb("right_lower_arm", Vector3.right * 0.2f + Vector3.up * -0.2f, new Vector3(0.05f, 0.15f, 0.05f), Color.red);
+            leftUpperLeg = CreateLimb("left_upper_leg", Vector3.left * 0.05f + Vector3.down * 0.2f, new Vector3(0.06f, 0.2f, 0.06f), Color.green);
+            leftLowerLeg = CreateLimb("left_lower_leg", Vector3.left * 0.05f + Vector3.down * 0.6f, new Vector3(0.06f, 0.2f, 0.06f), Color.green);
+            rightUpperLeg = CreateLimb("right_upper_leg", Vector3.right * 0.05f + Vector3.down * 0.2f, new Vector3(0.06f, 0.2f, 0.06f), Color.green);
+            rightLowerLeg = CreateLimb("right_lower_leg", Vector3.right * 0.05f + Vector3.down * 0.6f, new Vector3(0.06f, 0.2f, 0.06f), Color.green);
+
+            // Set up parent-child relationships
+            torso.SetParent(robotTransform);
+            head.SetParent(torso);
+            leftUpperArm.SetParent(torso);
+            leftLowerArm.SetParent(leftUpperArm);
+            rightUpperArm.SetParent(torso);
+            rightLowerArm.SetParent(rightUpperArm);
+            leftUpperLeg.SetParent(robotTransform);
+            leftLowerLeg.SetParent(leftUpperLeg);
+            rightUpperLeg.SetParent(robotTransform);
+            rightLowerLeg.SetParent(rightUpperLeg);
+        }
+    }
+
+    Transform CreateLimb(string name, Vector3 position, Vector3 scale, Color color)
+    {
+        GameObject limb = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        limb.name = name;
+        limb.transform.position = position;
+        limb.transform.localScale = scale;
+
+        // Apply color
+        Renderer renderer = limb.GetComponent<Renderer>();
+        if (renderer != null)
+        {
+            renderer.material.color = color;
+        }
+
+        // Remove collider since this is just for visualization
+        Destroy(limb.GetComponent<Collider>());
+
+        return limb.transform;
+    }
+
+    IEnumerator UpdateRobotPosition()
+    {
+        while (true)
+        {
+            // In a real implementation, this would fetch robot pose data from ROS
+            // For this example, we'll simulate movement
+            SimulateRobotMovement();
+
+            yield return new WaitForSeconds(updateRate);
+        }
+    }
+
+    void SimulateRobotMovement()
+    {
+        // Simulate some basic movement for visualization
+        float time = Time.time;
+
+        // Simple breathing motion for torso
+        torso.localScale = Vector3.one * 0.3f + Vector3.one * 0.01f * Mathf.Sin(time * 2f);
+
+        // Simple arm swinging motion
+        leftUpperArm.localRotation = Quaternion.Euler(Mathf.Sin(time * 3f) * 10f, 0, 0);
+        rightUpperArm.localRotation = Quaternion.Euler(Mathf.Sin(time * 3f + Mathf.PI) * 10f, 0, 0);
+
+        // Simple leg movement
+        leftUpperLeg.localRotation = Quaternion.Euler(Mathf.Sin(time * 2f) * 5f, 0, 0);
+        rightUpperLeg.localRotation = Quaternion.Euler(Mathf.Sin(time * 2f + Mathf.PI) * 5f, 0, 0);
+    }
+
+    // Method to update robot position from ROS data (placeholder)
+    public void UpdateRobotPose(Vector3 position, Quaternion rotation)
+    {
+        if (robotTransform != null)
+        {
+            robotTransform.position = position;
+            robotTransform.rotation = rotation;
+        }
+    }
+
+    // Method to update joint angles from ROS data (placeholder)
+    public void UpdateJointAngles(Dictionary<string, float> jointAngles)
+    {
+        foreach (var joint in jointAngles)
+        {
+            Transform jointTransform = GetJointTransform(joint.Key);
+            if (jointTransform != null)
+            {
+                // Apply rotation based on joint angle
+                // This is a simplified example - in practice, you'd need to map joint names properly
+                jointTransform.localRotation = Quaternion.Euler(0, 0, joint.Value * Mathf.Rad2Deg);
+            }
+        }
+    }
+
+    Transform GetJointTransform(string jointName)
+    {
+        switch (jointName)
+        {
+            case "torso":
+                return torso;
+            case "head":
+                return head;
+            case "left_upper_arm":
+                return leftUpperArm;
+            case "left_lower_arm":
+                return leftLowerArm;
+            case "right_upper_arm":
+                return rightUpperArm;
+            case "right_lower_arm":
+                return rightLowerArm;
+            case "left_upper_leg":
+                return leftUpperLeg;
+            case "left_lower_leg":
+                return leftLowerLeg;
+            case "right_upper_leg":
+                return rightUpperLeg;
+            case "right_lower_leg":
+                return rightLowerLeg;
+            default:
+                return null;
+        }
+    }
+}
+```
+
+## Sensor Visualization in Unity
+
+### Visualizing Sensor Data
+
+Sensors from the Gazebo simulation can be visualized in Unity to provide additional context and debugging information.
+
+### LiDAR Visualization
+
+LiDAR data can be visualized as rays showing the distance measurements:
+
+```csharp
+void CreateLiDARVisualization()
+{
+    lidarVisualization = new GameObject("LiDAR_Visualization");
+    lidarVisualization.transform.SetParent(transform);
+
+    // Create visual representations for LiDAR rays
+    for (int i = 0; i < lidarPoints; i++)
+    {
+        GameObject ray = new GameObject($"LiDAR_Ray_{i}");
+        ray.transform.SetParent(lidarVisualization.transform);
+
+        // Add line renderer for each ray
+        LineRenderer lineRenderer = ray.AddComponent<LineRenderer>();
+        lineRenderer.material = new Material(Shader.Find("Sprites/Default"));
+        lineRenderer.color = lidarColor;
+        lineRenderer.startWidth = 0.02f;
+        lineRenderer.endWidth = 0.02f;
+        lineRenderer.positionCount = 2;
+
+        // Set initial positions
+        float angle = (2 * Mathf.PI * i) / lidarPoints;
+        Vector3 direction = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
+        lineRenderer.SetPosition(0, Vector3.zero);
+        lineRenderer.SetPosition(1, direction * lidarRadius);
+    }
+}
+```
+
+### Camera Visualization
+
+Camera data can be visualized by showing the field of view and overlaying the camera image:
+
+```csharp
+void CreateCameraVisualization()
+{
+    cameraVisualization = new GameObject("Camera_Visualization");
+    cameraVisualization.transform.SetParent(transform);
+
+    // Create a pyramid to represent the camera's field of view
+    GameObject cameraPyramid = new GameObject("Camera_FOV");
+    cameraPyramid.transform.SetParent(cameraVisualization.transform);
+
+    // Create pyramid lines to show camera view
+    LineRenderer fovRenderer = cameraPyramid.AddComponent<LineRenderer>();
+    fovRenderer.material = new Material(Shader.Find("Sprites/Default"));
+    fovRenderer.color = cameraColor;
+    fovRenderer.startWidth = 0.02f;
+    fovRenderer.endWidth = 0.02f;
+
+    // Set up 5 positions for pyramid: apex and 4 corners
+    fovRenderer.positionCount = 5;
+
+    // Apex at camera position
+    fovRenderer.SetPosition(0, Vector3.zero);
+
+    // Calculate corner positions based on FOV and range
+    float halfFOV = cameraFOV * Mathf.Deg2Rad / 2;
+    float height = cameraRange * Mathf.Tan(halfFOV);
+    float width = height; // Assuming square aspect ratio for simplicity
+
+    // Four corners of the pyramid base
+    fovRenderer.SetPosition(1, new Vector3(width, height, cameraRange));
+    fovRenderer.SetPosition(2, new Vector3(-width, height, cameraRange));
+    fovRenderer.SetPosition(3, new Vector3(-width, -height, cameraRange));
+    fovRenderer.SetPosition(4, new Vector3(width, -height, cameraRange));
+}
+```
+
+## Human-Robot Interaction in Unity
+
+### Interaction Methods
+
+Unity provides several ways to implement human-robot interaction:
+
+1. **Mouse/Keyboard Controls**: Basic interaction through standard input
+2. **UI Elements**: Buttons and sliders for controlling robot parameters
+3. **Direct Manipulation**: Clicking and dragging robot parts
+4. **Voice Commands**: Integration with speech recognition systems
+
+### Basic Interaction Implementation
+
+Here's how to implement basic mouse interaction with the robot:
+
+```csharp
+void OnMouseOver()
+{
+    // Highlight the robot when mouse is over it
+    if (robotTransform != null)
+    {
+        // Change material color to indicate selection
+        Renderer[] renderers = robotTransform.GetComponentsInChildren<Renderer>();
+        foreach (Renderer renderer in renderers)
+        {
+            Color originalColor = renderer.material.color;
+            renderer.material.color = new Color(originalColor.r, originalColor.g, originalColor.b, 0.8f);
+        }
+    }
+}
+
+void OnMouseExit()
+{
+    // Restore original colors when mouse leaves
+    if (robotTransform != null)
+    {
+        Renderer[] renderers = robotTransform.GetComponentsInChildren<Renderer>();
+        foreach (Renderer renderer in renderers)
+        {
+            Color originalColor = renderer.material.color;
+            renderer.material.color = new Color(originalColor.r, originalColor.g, originalColor.b, 1.0f);
+        }
+    }
+}
+```
+
+### UI Controls for Robot Parameters
+
+Create UI elements to control robot parameters:
+
+```csharp
+public class RobotControllerUI : MonoBehaviour
+{
+    public RobotVisualizer robotVisualizer;
+    public Slider speedSlider;
+    public Slider jointAngleSlider;
+    public Text speedText;
+    public Text jointAngleText;
+
+    void Start()
+    {
+        if (speedSlider != null)
+        {
+            speedSlider.onValueChanged.AddListener(OnSpeedChanged);
+        }
+
+        if (jointAngleSlider != null)
+        {
+            jointAngleSlider.onValueChanged.AddListener(OnJointAngleChanged);
+        }
+    }
+
+    void OnSpeedChanged(float value)
+    {
+        if (speedText != null)
+        {
+            speedText.text = "Speed: " + value.ToString("F2");
+        }
+        // Apply speed change to robot
+    }
+
+    void OnJointAngleChanged(float value)
+    {
+        if (jointAngleText != null)
+        {
+            jointAngleText.text = "Joint Angle: " + value.ToString("F2");
+        }
+        // Apply joint angle change to robot
+    }
+}
+```
+
+## Scene Control and Management
+
+### Camera Control
+
+Implement camera controls to navigate around the robot:
+
+```csharp
+public class CameraController : MonoBehaviour
+{
+    public Transform target; // Robot to follow
+    public float distance = 10.0f;
+    public float xSpeed = 250.0f;
+    public float ySpeed = 120.0f;
+    public float yMinLimit = -20f;
+    public float yMaxLimit = 80f;
+
+    private float x = 0.0f;
+    private float y = 0.0f;
+
+    void Start()
+    {
+        Vector3 angles = transform.eulerAngles;
+        x = angles.y;
+        y = angles.x;
+    }
+
+    void LateUpdate()
+    {
+        if (target != null)
+        {
+            x += Input.GetAxis("Mouse X") * xSpeed * 0.02f;
+            y -= Input.GetAxis("Mouse Y") * ySpeed * 0.02f;
+
+            y = ClampAngle(y, yMinLimit, yMaxLimit);
+
+            Quaternion rotation = Quaternion.Euler(y, x, 0);
+            Vector3 position = rotation * new Vector3(0.0f, 0.0f, -distance) + target.position;
+
+            transform.rotation = rotation;
+            transform.position = position;
+        }
+    }
+
+    static float ClampAngle(float angle, float min, float max)
+    {
+        if (angle < -360F)
+            angle += 360F;
+        if (angle > 360F)
+            angle -= 360F;
+        return Mathf.Clamp(angle, min, max);
+    }
+}
+```
+
+### Scene Switching
+
+Implement scene management for different visualization modes:
+
+```csharp
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public class SceneManager : MonoBehaviour
+{
+    public void LoadScene(string sceneName)
+    {
+        UnityEngine.SceneManagement.SceneManager.LoadScene(sceneName);
+    }
+
+    public void LoadScene(int sceneIndex)
+    {
+        UnityEngine.SceneManagement.SceneManager.LoadScene(sceneIndex);
+    }
+
+    public void ReloadScene()
+    {
+        UnityEngine.SceneManagement.SceneManager.LoadScene(
+            UnityEngine.SceneManagement.SceneManager.GetActiveScene().name
+        );
+    }
+
+    public void ExitApplication()
+    {
+        #if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+        #else
+        Application.Quit();
+        #endif
+    }
+}
+```
+
+## Connecting Unity to ROS
+
+### ROS# Integration
+
+To connect Unity to ROS, we use the ROS# package which provides a bridge between Unity and ROS:
+
+1. **Install ROS#** in your Unity project
+2. **Configure ROS connection** settings
+3. **Subscribe to ROS topics** for robot data
+4. **Publish commands** to control the robot
+
+### Example ROS Connection Script
+
+```csharp
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using RosSharp.RosBridgeClient;
+
+public class ROSConnection : MonoBehaviour
+{
+    public string rosIP = "127.0.0.1";
+    public int rosPort = 10000;
+    private RosSocket rosSocket;
+
+    void Start()
+    {
+        ConnectToROS();
+    }
+
+    void ConnectToROS()
+    {
+        RosBridgeClient.Protocols.WebSocketNetProtocol protocol =
+            new RosBridgeClient.Protocols.WebSocketNetProtocol("ws://" + rosIP + ":" + rosPort);
+
+        rosSocket = new RosSocket(protocol);
+
+        Debug.Log("Connected to ROS at " + rosIP + ":" + rosPort);
+    }
+
+    // Subscribe to robot joint states
+    public void SubscribeToJointStates()
+    {
+        rosSocket.Subscribe<RosSharp.Messages.Sensor.JointState>(
+            "/joint_states",
+            UpdateJointStates
+        );
+    }
+
+    void UpdateJointStates(RosSharp.Messages.Sensor.JointState jointState)
+    {
+        // Update robot visualization based on joint state
+        Dictionary<string, float> jointAngles = new Dictionary<string, float>();
+
+        for (int i = 0; i < jointState.name.Count; i++)
+        {
+            jointAngles[jointState.name[i]] = (float)jointState.position[i];
+        }
+
+        // Update robot visualizer with new joint angles
+        RobotVisualizer visualizer = FindObjectOfType<RobotVisualizer>();
+        if (visualizer != null)
+        {
+            visualizer.UpdateJointAngles(jointAngles);
+        }
+    }
+
+    void OnApplicationQuit()
+    {
+        if (rosSocket != null)
+        {
+            rosSocket.Close();
+        }
+    }
+}
+```
+
+## Exercises
+
+1. **Create a Simple Robot**: Build a basic robot model in Unity with articulated limbs.
+
+2. **Implement Joint Control**: Add sliders to control individual joint angles and see the robot respond in real-time.
+
+3. **Add Sensor Visualization**: Create visualizations for LiDAR and camera data in your Unity scene.
+
+4. **Implement Camera Control**: Add mouse-based camera controls to navigate around your robot.
+
+5. **Create Interaction UI**: Build a UI panel with buttons to control different robot behaviors.
+
+6. **Connect to Simulation**: Set up the ROS connection and visualize data from your Gazebo simulation.
+
+## Summary
+
+In this chapter, we've covered:
+- The concept of digital twins in robotics
+- Setting up Unity for robot visualization
+- Creating high-fidelity visual representations of robots
+- Implementing sensor visualization in Unity
+- Adding human-robot interaction capabilities
+- Controlling scenes and visualization parameters
+- Connecting Unity to ROS for real-time data
+
+These capabilities enable rich visualization and interaction with robot simulations, providing valuable tools for development, debugging, and demonstration.
+
+## Next Steps
+
+With the completion of this chapter, you now have a comprehensive understanding of digital twin simulation using Gazebo and Unity. You can now:
+- Create complex simulation environments
+- Implement realistic sensor models
+- Build high-fidelity visualizations
+- Connect your simulation to real-world systems
+- Develop advanced human-robot interaction interfaces
